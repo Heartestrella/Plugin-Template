@@ -1,0 +1,13 @@
+{
+  "name": "wallpaper-plugin-template",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Wallpaper Mypage 插件模板：ES module + manifest + 测试 + 安全扫描",
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "security:scan": "node scripts/security-scan.mjs",
+    "test": "node scripts/contract-test.mjs",
+    "registry:entry": "node scripts/registry-entry.mjs"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "example",
+  "name": "示例插件",
+  "version": "0.1.0",
+  "author": "your-github-name",
+  "description": "一个可以直接安装的最小插件，展示当前语言和时区。",
+  "tags": [
+    "示例",
+    "入门"
+  ],
+  "entry": "plugin.js",
+  "cors": [],
+  "apis": [],
+  "companion": [],
+  "weapi": [],
+  "settings": [
+    {
+      "key": "label",
+      "label": "卡片标题",
+      "type": "text",
+      "default": "Hello",
+      "placeholder": "显示在卡片顶部"
+    }
+  ],
+  "settingsHtml": "",
+  "risk": "low"
+}
