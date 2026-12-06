@@ -77,24 +77,21 @@ if (!/^[0-9a-f]{40}$/i.test(commit)) {
 }
 
 const tag = `v${manifest.version}`;
-let ref = tag;
 if (!allowNoTag) {
   const tags = git('tag', '--points-at', 'HEAD').split('\n').filter(Boolean);
   if (!tags.includes(tag)) {
     console.error(`当前 HEAD 没有 tag ${tag}。请先 git tag ${tag} && git push --tags，或加 --allow-no-tag 仅本地预览。`);
     process.exit(1);
   }
-} else {
-  const tags = git('tag', '--points-at', 'HEAD').split('\n').filter(Boolean);
-  ref = tags.includes(tag) ? tag : '';
 }
 
 // repo-only 条目：版本、权限、名称都由插件仓库最新 tag 的 manifest 决定。
 // 只有入口不在仓库根目录时才需要写 entry/path。
+const entryRel = String(manifest.entry || 'plugin.js').replace(/^\.\//, '');
 const entry = {
   source: 'repo',
   repo,
-  ...(manifest.entry && manifest.entry !== 'plugin.js' ? { entry: manifest.entry } : {}),
+  ...(entryRel !== 'plugin.js' ? { entry: entryRel } : {}),
 };
 
 const json = JSON.stringify(entry, null, 2);
