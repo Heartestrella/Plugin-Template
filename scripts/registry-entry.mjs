@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 /*
- * 生成要提交到主仓库 plugins.json 的注册表条目。
+ * 生成要提交到主仓库 plugins.json 的 repo-only 注册表条目。
  *
- * 发布流程：
+ * 首次收录流程：
  *   1. 改好 plugin.js + plugin.manifest.json
  *   2. git commit && git tag v0.1.0 && git push --tags
  *   3. npm run registry:entry
- *   4. 把输出的 JSON 作为一条 entry 加到主仓库 static/plugins/plugins.json
+ *   4. 把输出的 { repo } 加到主仓库 static/plugins/plugins.json
+ *
+ * 以后发版只需要打新 tag；客户端读最新 tag，不需要再改 plugins.json。
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -88,42 +89,18 @@ if (!allowNoTag) {
   ref = tags.includes(tag) ? tag : '';
 }
 
-const source = fs.readFileSync(entryPath, 'utf8');
-const sha256 = crypto.createHash('sha256').update(source).digest('hex');
-
-const permissions = {
-  cors: manifest.cors || [],
-  apis: manifest.apis || [],
-  companion: manifest.companion || [],
-  weapi: manifest.weapi || [],
-  risk: manifest.risk || 'low',
-};
-
+// repo-only 条目：版本、权限、名称都由插件仓库最新 tag 的 manifest 决定。
+// 只有入口不在仓库根目录时才需要写 entry/path。
 const entry = {
-  id: manifest.id,
   source: 'repo',
   repo,
-  ...(ref ? { ref } : {}),
-  commit,
-  sha256,
-  path: '',
-  entry: manifest.entry || 'plugin.js',
-  manifest: 'plugin.manifest.json',
-  name: manifest.name,
-  description: manifest.description || '',
-  icon: manifest.icon || '◈',
-  size: manifest.size || 'medium',
-  version: manifest.version,
-  author: manifest.author,
-  official: false,
-  engine: 'js',
-  permissions,
-  tags: manifest.tags || [],
+  ...(manifest.entry && manifest.entry !== 'plugin.js' ? { entry: manifest.entry } : {}),
 };
 
 const json = JSON.stringify(entry, null, 2);
 console.log(json);
 console.log('\n把上面这一条加到主仓库 static/plugins/plugins.json 的 plugins 数组里，然后提 PR。');
+console.log('以后发版只需 git tag vX.Y.Z && git push --tags，不需要再改 plugins.json。');
 
 if (writeIndex >= 0) {
   const file = args[writeIndex + 1];

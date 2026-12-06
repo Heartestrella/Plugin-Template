@@ -47,7 +47,7 @@ npm test               # 禁网 mock 下的运行时契约测试
 
 详细协议见主仓库 [`docs/PLUGIN-SPEC.md`](https://github.com/Heartestrella/Wallpaper-mypage/blob/main/docs/PLUGIN-SPEC.md)。
 
-## 3. 发布
+## 3. 首次收录
 
 ```bash
 git add -A
@@ -58,50 +58,42 @@ git push origin main --tags
 npm run registry:entry
 ```
 
-最后一条命令会输出一条 JSON，类似：
+最后一条命令会输出一条 repo-only 条目：
 
 ```json
 {
-  "id": "my-clock",
   "source": "repo",
-  "repo": "your-name/wallpaper-plugin-my-clock",
-  "ref": "v0.1.0",
-  "commit": "0123456789abcdef0123456789abcdef01234567",
-  "sha256": "…",
-  "path": "",
-  "entry": "plugin.js",
-  "manifest": "plugin.manifest.json",
-  "name": "我的时钟",
-  "version": "0.1.0",
-  "author": "your-name",
-  "official": false,
-  "permissions": { "cors": [], "apis": [], "companion": [], "weapi": [], "risk": "low" },
-  "tags": ["工具"]
+  "repo": "your-name/wallpaper-plugin-my-clock"
 }
 ```
 
 把这一条加到主仓库 `static/plugins/plugins.json` 的 `plugins` 数组里，然后提 PR。
-PR 只允许新增/更新一条插件记录，CI 会：
+PR 只允许新增/删除一条插件记录，CI 会：
 
-1. 检查 diff 只动 `plugins.json`，且只增/改一条；
-2. 检查 `repo` 是公开 GitHub 仓库、`commit` 存在；
-3. 拉取该 commit 的源码，校验 manifest 与注册表元数据一致；
+1. 检查 diff 只动 `plugins.json`，且只增/删一条；
+2. 检查 `repo` 是公开 GitHub 仓库，并解析最新稳定 `vX.Y.Z` tag；
+3. 检出该 tag，校验 `manifest.version` 与 tag 一致；
 4. 跑本仓库同款结构检查、后门扫描、禁网契约测试；
 5. 输出权限与风险摘要，并请求 Copilot code review。
 
-合并后注册表固定到这个 commit；以后你更新插件，需要发新 tag、生成新条目、再提一次 PR。
+合并后注册表只记录仓库地址。**以后发版不需要再改 `plugins.json`。**
 
 ## 4. 更新与删除
 
-- **更新**：改代码 → 升 `version` → `git tag vX.Y.Z` → push → `npm run registry:entry` →
-  用新条目替换 `plugins.json` 里同 `id` 的旧条目 → PR。
-- **权限扩大**：CI 会对比旧条目。新增 `cors` / `apis` / `companion` / `weapi` 需要维护者
-  加 `allow-permission-expansion` 标签才会通过。
-- **删除**：单独 PR 删除该条，维护者加 `allow-remove` 标签。
+- **更新**：改代码 → 升 `version` → `git tag vX.Y.Z` → push。客户端打开插件页时会读
+  `@latest`，发现新 tag 后显示“更新”；用户点更新、确认新权限后才切换。
+- **权限扩大**：主仓库 CI 只在首次收录时审查；后续版本的权限变化由客户端在更新确认框里
+  展示差异。插件仓库自己的 CI / CodeQL / Copilot review 是代码审查线。
+- **删除**：主仓库单独 PR 删除该 `repo` 条目，维护者加 `allow-remove` 标签。
+- tag 必须是稳定的 `vX.Y.Z`；预发布 tag 不会被注册表 CI 选中。
 
 ## 5. 安全边界
 
 - CI 是确定性检查，不是沙箱；它不能证明插件绝对安全。
+- 主仓库 CI 只在**首次收录**时审查最新 tag；后续版本不会再次经过主仓库 CI。
+  更新后的代码由插件仓库自己的 CI / CodeQL / Copilot review 把关，客户端在用户点“更新”
+  时展示权限变化并要求确认。
+- 建议插件仓库开启 tag protection / branch protection，避免 tag 被强推改写。
 - `security-scan.mjs` 覆盖常见后门模式，但会被高级混淆绕过；CodeQL、Copilot review
   和维护者人工审查是补充，不是替代。
 - 插件在 Worker 里执行，但 Worker 不是网络安全边界；不要安装来源不明的插件。

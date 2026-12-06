@@ -34,6 +34,11 @@ if (Number(manifest.schema) !== 1) fail('manifest.schema 必须是 1');
 if (!ID.test(String(manifest.id || ''))) fail('manifest.id 必须是 kebab-case');
 if (manifest.id === 'example') warn('manifest.id 还是模板默认值 example；发布前请改成你的插件 id');
 if (!SEMVER.test(String(manifest.version || ''))) fail('manifest.version 必须是语义化版本');
+const gitRef = String(process.env.GITHUB_REF || '').trim();
+if (gitRef.startsWith('refs/tags/')) {
+  const tag = gitRef.slice('refs/tags/'.length);
+  if (tag !== `v${manifest.version}`) fail(`tag ${tag} 与 manifest.version=${manifest.version} 不一致；发布 tag 必须是 v${manifest.version}`);
+}
 if (!manifest.name) fail('manifest.name 不能为空');
 if (!manifest.author) fail('manifest.author 不能为空');
 if (manifest.author === 'your-github-name') warn('manifest.author 还是模板默认值；发布前请改成你的 GitHub 用户名');
