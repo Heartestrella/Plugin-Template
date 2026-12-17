@@ -55,12 +55,9 @@ function createMockCtx(options) {
     options: options || {},
     fetchJson: async (url) => { calls.push(['fetchJson', url]); throw new ContractNetworkDisabled(url); },
     fetchText: async (url) => { calls.push(['fetchText', url]); throw new ContractNetworkDisabled(url); },
-    companion: {
-      get: async (op) => { calls.push(['companion.get', op]); throw new ContractNetworkDisabled(`companion:${op}`); },
-      post: async (op) => { calls.push(['companion.post', op]); throw new ContractNetworkDisabled(`companion:${op}`); },
-    },
-    we: {
-      get: async (key) => { calls.push(['we.get', key]); return undefined; },
+    nativeHost: {
+      get: async (op) => { calls.push(['nativeHost.get', op]); throw new ContractNetworkDisabled(`nativeHost:${op}`); },
+      post: async (op) => { calls.push(['nativeHost.post', op]); throw new ContractNetworkDisabled(`nativeHost:${op}`); },
     },
     ui: {
       openExternal: async (url) => { calls.push(['ui.openExternal', url]); },

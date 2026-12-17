@@ -2,7 +2,7 @@
  * Ohmydesk 插件模板。
  *
  * 这个文件会在 Web Worker 中执行，不能操作 DOM，也不能直接 fetch。
- * 网络、存储和 Native Host（历史字段名 companion）能力都通过 ctx 的宿主 API。
+ * 网络、存储和 Native Host 能力都通过 ctx 的宿主 API。
  * 改完 id/name/version/author 后，记得同步 plugin.manifest.json。
  */
 
@@ -18,6 +18,7 @@ export const manifest = {
   entry: './plugin.js',
   cors: [],
   apis: [],
+  nativeHost: [],
   settings: [
     {
       key: 'label',

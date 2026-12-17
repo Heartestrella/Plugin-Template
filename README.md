@@ -6,7 +6,6 @@
 
 > 插件是 Ohmydesk 的同源 ES module，默认在 Web Worker 中执行，不能操作 DOM，也不能直接 `fetch`。
 > 网络、存储和 Native Host 能力都通过 `ctx` 宿主 API 提供。
-> 不需要也不能依赖 Wallpaper Engine；旧版 `weapi` 字段不适用于 Ohmydesk，新插件不要声明。
 
 ## 1. 用这个模板
 
@@ -37,7 +36,7 @@ npm test               # 禁网 mock 下的运行时契约测试
 {
   "cors": ["https://api.example.com"],
   "apis": ["http", "storage"],
-  "companion": []
+  "nativeHost": []
 }
 ```
 
@@ -45,13 +44,12 @@ npm test               # 禁网 mock 下的运行时契约测试
 | --- | --- |
 | `cors` | `ctx.fetchJson` / `ctx.fetchText` 允许访问的 origin；`"*"` 为高危 |
 | `apis` | `http`、`storage`、`media`、`openExternal`、`clipboard`、`notify`、`*` |
-| `companion` | Native Host 能力声明（历史字段名，不是外部进程）。按实际用到的 op 声明，例如 `sysinfo`、`shortcuts`、`launch`、`lyrics`、`media`、`convert`、`http` |
+| `nativeHost` | Native Host 能力声明，不代表外部进程。按实际用到的 op 声明，例如 `sysinfo`、`shortcuts`、`launch`、`lyrics`、`media`、`convert`、`http` |
 | `sidecar` | 可选。声明自带的 Python sidecar：`{ "entry": "sidecar/main.py", "timeoutMs": 15000 }` |
-| `weapi` | 旧版 Wallpaper Engine 兼容字段。Ohmydesk 新插件不要声明，外部注册表校验会拒绝非空 `weapi` |
 | `settings` / `settingsHtml` | 插件设置面板声明；`settingsHtml` 会被宿主清洗，禁止脚本、iframe 和内联事件 |
 
 `risk` 由权限计算：当前空权限模板为 `low`；加入 `http`、`storage` 等权限仍为 `low`，
-声明 `openExternal` / `notify` / `clipboard` 或高风险 `companion` op 时为 `medium`，
+声明 `openExternal` / `notify` / `clipboard` 或高风险 `nativeHost` op 时为 `medium`，
 出现 `*` 通配权限或 `sidecar` 时为 `high`。修改权限后同步更新 `risk`，否则 `security:scan` 或主仓库 CI 会报错。
 
 ### Python sidecar（可选）
@@ -92,7 +90,7 @@ npm run registry:entry
 1. 检查 diff 只动 `static/plugins/plugins.json`，且只新增/删除一条；
 2. 检查 `repo` 是公开 GitHub 仓库，并解析最新稳定 `vX.Y.Z` tag；
 3. 检出该 tag，校验 `manifest.version` 与 tag 一致、`manifest.entry` 与条目一致；
-4. 拒绝 `commit` / `sha256` / `version` / `permissions` 等漂移字段，以及非空 `weapi`；
+4. 拒绝 `commit` / `sha256` / `version` / `permissions` 等漂移字段；
 5. 跑 Ohmydesk 的结构检查、后门扫描和 Docker 禁网契约测试；
 6. 输出权限与风险摘要，并请求 Copilot code review。
 

@@ -4,7 +4,7 @@
 
 ## 权限变化
 
-<!-- 新增/删除了哪些 cors / apis / companion / sidecar；没有就写“无” -->
+<!-- 新增/删除了哪些 cors / apis / nativeHost / sidecar；没有就写“无” -->
 
 ## 验证
 
@@ -20,5 +20,4 @@
 - [ ] 没有 `eval` / `new Function` / 动态远程 import
 - [ ] 没有直接 `fetch` / DOM / localStorage / cookie
 - [ ] 所有网络目标都已在 `manifest.cors` 声明
-- [ ] 没有声明旧版 `weapi`
 - [ ] 没有提交 Token、Cookie、私钥或任何凭据

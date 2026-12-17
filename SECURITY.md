@@ -8,8 +8,7 @@
 
 - 插件是 ES module，在 Web Worker 中执行，不能直接操作 DOM。
 - 网络、存储和 Native Host 能力都必须经过 `ctx` 宿主 API，并按 `plugin.manifest.json` 声明权限。
-- 未声明的调用会被宿主拒绝；`cors: ["*"]`、`apis: ["*"]`、`companion: ["*"]` 和 `sidecar` 会被判定为高危。
-- 新插件不应声明旧版 `weapi` 字段；Ohmydesk 外部插件校验会拒绝非空 `weapi`。
+- 未声明的调用会被宿主拒绝；`cors: ["*"]`、`apis: ["*"]`、`nativeHost: ["*"]` 和 `sidecar` 会被判定为高危。
 - 客户端按插件仓库最新稳定 `vX.Y.Z` tag 解析 manifest，并把安装地址固定到该 tag。
 - 首次收录时主仓库 CI 会拉取该 tag 并运行结构检查、后门扫描和 Docker 禁网契约测试。
 - 声明 `sidecar` 时，Python 脚本以当前用户权限运行，不受 Worker 断网沙箱限制。
@@ -26,6 +25,6 @@
 
 - 检查权限变化是否与功能匹配。
 - 检查 `cors` 是否只包含必要域名。
-- 检查是否新增 `companion` 高危操作、`sidecar` 入口或旧版 `weapi` 字段。
+- 检查是否新增 `nativeHost` 高危操作或 `sidecar` 入口。
 - 检查是否混入凭据、遥测、远程配置或动态加载。
 - 检查 `README.md` 是否只是说明文档，不包含脚本或误导性安装指令。

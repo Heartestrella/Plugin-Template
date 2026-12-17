@@ -11,11 +11,11 @@ Blocking issues:
   `ctx.fetchJson` / `ctx.fetchText` and be listed in `manifest.cors`.
 - Direct DOM access (`document`, `window`, `innerHTML`), `localStorage`, cookies, or
   any attempt to escape the Worker.
-- Undeclared permissions: any change to `cors`, `apis`, `companion`, `sidecar`, or
+- Undeclared permissions: any change to `cors`, `apis`, `nativeHost`, `sidecar`, or
   `allowLocalNetwork` must be justified by a visible feature and called out in the
   install confirmation risk summary.
-- Legacy `weapi` declarations: Ohmydesk external plugins must not use Wallpaper Engine
-  APIs; use `apis` or Native Host operations through `companion` instead.
+- Legacy fields: reject `weapi` and `companion`; use `apis` or Native Host operations
+  through `nativeHost` instead.
 - Python sidecar changes must keep `sidecar.entry` inside the repository as a relative
   `.py` file, avoid destructive/system-modifying behavior, and never read unrelated
   credentials or files.

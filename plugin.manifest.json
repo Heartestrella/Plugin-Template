@@ -12,6 +12,7 @@
   "entry": "./plugin.js",
   "cors": [],
   "apis": [],
+  "nativeHost": [],
   "settings": [
     {
       "key": "label",

@@ -48,9 +48,9 @@ for (const tag of manifest.tags || []) if (!TAG.test(String(tag))) fail(`非法 
 if (!manifest.entry) fail('manifest.entry 不能为空');
 if (manifest.entry && (path.isAbsolute(manifest.entry) || String(manifest.entry).includes('..'))) fail('manifest.entry 必须是仓库内相对路径');
 if (manifest.entry && !/\.js$/i.test(manifest.entry)) fail('manifest.entry 必须是 .js');
-if (Array.isArray(manifest.weapi) && manifest.weapi.length) {
-  fail('manifest.weapi 是旧版 Wallpaper Engine 字段；Ohmydesk 新插件请改用 apis 或 companion（Native Host）');
-}
+if (manifest.nativeHost != null && !Array.isArray(manifest.nativeHost)) fail('manifest.nativeHost 必须是数组');
+if (Object.prototype.hasOwnProperty.call(manifest, 'weapi')) fail('manifest.weapi 已移除；请改用 nativeHost');
+if (Object.prototype.hasOwnProperty.call(manifest, 'companion')) fail('manifest.companion 已改名为 nativeHost');
 
 const entryPath = path.resolve(root, String(manifest.entry || 'plugin.js'));
 if (!entryPath.startsWith(root + path.sep)) fail('manifest.entry 越出仓库目录');

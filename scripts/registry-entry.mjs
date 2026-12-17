@@ -76,8 +76,8 @@ if (manifest) {
   if (problems.length) {
     console.error(`registry:entry: manifest 缺少字段：${problems.join(', ')}`);
   }
-  if ((manifest.weapi || []).length) {
-    console.error('registry:entry: Ohmydesk 外部插件不接受旧版 Wallpaper Engine weapi；请改用 apis 或 companion（Native Host）能力。');
+  if (Object.prototype.hasOwnProperty.call(manifest, 'weapi') || Object.prototype.hasOwnProperty.call(manifest, 'companion')) {
+    console.error('registry:entry: manifest 包含已移除字段（weapi / companion）；请改用 nativeHost。');
   }
 }
 
