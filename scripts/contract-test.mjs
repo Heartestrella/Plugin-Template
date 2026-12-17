@@ -2,7 +2,7 @@
 /*
  * 插件运行时契约测试。
  *
- * 在无网络、无 DOM、无 companion 的 mock 环境里 import 插件并执行 run(ctx)：
+ * 在无网络、无 DOM、无 Native Host、无 sidecar 的 mock 环境里 import 插件并执行 run(ctx)：
  * - 校验默认导出、id/name/run；
  * - 校验返回 view 和字段类型；
  * - 网络不可用时，允许插件抛出 ContractNetworkDisabled（说明它没有静默吞错）；
@@ -50,7 +50,7 @@ function createMockCtx(options) {
       worker: true,
       timezone: 'Asia/Shanghai',
       language: 'zh-CN',
-      pageUrl: 'https://wallpaper.test/',
+      pageUrl: 'https://ohmydesk.local/',
     },
     options: options || {},
     fetchJson: async (url) => { calls.push(['fetchJson', url]); throw new ContractNetworkDisabled(url); },

@@ -1,11 +1,12 @@
 /*
- * Wallpaper Mypage 插件模板。
+ * Ohmydesk 插件模板。
  *
  * 这个文件会在 Web Worker 中执行，不能操作 DOM，也不能直接 fetch。
- * 所有网络、存储、companion、Wallpaper Engine 数据都通过 ctx 的宿主 API。
+ * 网络、存储和 Native Host（历史字段名 companion）能力都通过 ctx 的宿主 API。
  * 改完 id/name/version/author 后，记得同步 plugin.manifest.json。
  */
 
+/* @ohmydesk-manifest */
 export const manifest = {
   schema: 1,
   id: 'example',
@@ -14,20 +15,9 @@ export const manifest = {
   author: 'your-github-name',
   description: '一个可以直接安装的最小插件，展示当前语言和时区。',
   tags: ['示例', '入门'],
-  entry: 'plugin.js',
+  entry: './plugin.js',
   cors: [],
   apis: [],
-  companion: [],
-  weapi: [],
-  settings: [],
-  settingsHtml: '',
-  risk: 'low',
-};
-
-export default {
-  id: 'example',
-  name: '示例插件',
-
   settings: [
     {
       key: 'label',
@@ -37,6 +27,14 @@ export default {
       placeholder: '显示在卡片顶部',
     },
   ],
+  risk: 'low',
+};
+
+export default {
+  id: 'example',
+  name: '示例插件',
+
+  settings: manifest.settings,
 
   async run(ctx) {
     const label = String(ctx.options?.label || 'Hello');

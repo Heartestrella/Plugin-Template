@@ -48,6 +48,9 @@ for (const tag of manifest.tags || []) if (!TAG.test(String(tag))) fail(`非法 
 if (!manifest.entry) fail('manifest.entry 不能为空');
 if (manifest.entry && (path.isAbsolute(manifest.entry) || String(manifest.entry).includes('..'))) fail('manifest.entry 必须是仓库内相对路径');
 if (manifest.entry && !/\.js$/i.test(manifest.entry)) fail('manifest.entry 必须是 .js');
+if (Array.isArray(manifest.weapi) && manifest.weapi.length) {
+  fail('manifest.weapi 是旧版 Wallpaper Engine 字段；Ohmydesk 新插件请改用 apis 或 companion（Native Host）');
+}
 
 const entryPath = path.resolve(root, String(manifest.entry || 'plugin.js'));
 if (!entryPath.startsWith(root + path.sep)) fail('manifest.entry 越出仓库目录');
@@ -93,10 +96,17 @@ const source = fs.existsSync(entryPath) ? fs.readFileSync(entryPath, 'utf8') : '
 if (source && !/export\s+default\s+/.test(source)) fail('plugin.js 必须 export default 一个插件对象');
 if (source && !/\brun\s*(?:\(|:)/.test(source)) fail('plugin.js 没有找到 run(ctx)');
 if (source && /\bmodule\.exports\b/.test(source)) fail('plugin.js 不能使用 CommonJS module.exports');
-if (source && !/export\s+const\s+manifest\s*=/.test(source)) warn('plugin.js 没有 export const manifest；sidecar manifest 仍然是必需的');
+if (source && !/export\s+const\s+manifest\s*=/.test(source)) warn('plugin.js 没有 export const manifest；宿主仍以 plugin.manifest.json 为准');
 
 const mod = source ? await import(`${pathToFileURL(entryPath).href}?check=${Date.now()}`).catch((err) => { fail(`ES module 加载失败：${err.message}`); return null; }) : null;
 const plugin = mod?.default || mod?.plugin || null;
+if (mod?.manifest && typeof mod.manifest === 'object') {
+  for (const key of ['id', 'name', 'version']) {
+    if (mod.manifest[key] !== manifest[key]) {
+      fail(`plugin.js 里的 manifest.${key}=${mod.manifest[key]} 与 plugin.manifest.json 的 ${manifest[key]} 不一致`);
+    }
+  }
+}
 if (plugin) {
   if (plugin.id !== manifest.id) fail(`plugin.id=${plugin.id} 与 manifest.id=${manifest.id} 不一致`);
   if (plugin.name !== manifest.name) fail(`plugin.name=${plugin.name} 与 manifest.name=${manifest.name} 不一致`);

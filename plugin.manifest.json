@@ -9,11 +9,9 @@
     "示例",
     "入门"
   ],
-  "entry": "plugin.js",
+  "entry": "./plugin.js",
   "cors": [],
   "apis": [],
-  "companion": [],
-  "weapi": [],
   "settings": [
     {
       "key": "label",
@@ -23,6 +21,5 @@
       "placeholder": "显示在卡片顶部"
     }
   ],
-  "settingsHtml": "",
   "risk": "low"
 }

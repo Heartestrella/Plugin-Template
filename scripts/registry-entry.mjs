@@ -1,110 +1,92 @@
 #!/usr/bin/env node
-/*
- * 生成要提交到主仓库 plugins.json 的 repo-only 注册表条目。
+/**
+ * 第三方插件注册表条目生成器（Ohmydesk）。
  *
- * 首次收录流程：
- *   1. 改好 plugin.js + plugin.manifest.json
- *   2. git commit && git tag v0.1.0 && git push --tags
- *   3. npm run registry:entry
- *   4. 把输出的 { repo } 加到主仓库 static/plugins/plugins.json
+ * 在插件仓库根目录运行：
+ *   npm run registry:entry
+ *   npm run registry:entry -- --repo owner/repo
+ *   npm run registry:entry -- --manifest plugin.manifest.json
  *
- * 以后发版只需要打新 tag；客户端读最新 tag，不需要再改 plugins.json。
+ * 只输出 source: repo 的最小条目；版本、权限和入口仍以插件仓库里的
+ * plugin.manifest.json 为准，避免主仓库注册表与插件仓库漂移。
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = process.cwd();
 const args = process.argv.slice(2);
-const allowNoTag = args.includes('--allow-no-tag');
-const writeIndex = args.indexOf('--write');
-
-function git(...argv) {
-  return execFileSync('git', argv, { cwd: root, encoding: 'utf8' }).trim();
+function option(name, fallback = '') {
+  const index = args.indexOf(name);
+  if (index >= 0 && args[index + 1] && !args[index + 1].startsWith('--')) return args[index + 1];
+  const inline = args.find((item) => item.startsWith(name + '='));
+  return inline ? inline.slice(name.length + 1) : fallback;
 }
 
-function parseGitHubRepo(url) {
-  const text = String(url || '').trim();
-  const ssh = text.match(/^git@github\.com:([^/]+)\/(.+?)(?:\.git)?$/i);
-  if (ssh) return `${ssh[1]}/${ssh[2].replace(/\.git$/i, '')}`;
-  const https = text.match(/^https?:\/\/github\.com\/([^/]+)\/(.+?)(?:\.git)?$/i);
-  if (https) return `${https[1]}/${https[2].replace(/\.git$/i, '')}`;
-  const sshUrl = text.match(/^ssh:\/\/git@github\.com\/([^/]+)\/(.+?)(?:\.git)?$/i);
-  if (sshUrl) return `${sshUrl[1]}/${sshUrl[2].replace(/\.git$/i, '')}`;
-  return '';
-}
-
-const manifestPath = path.join(root, 'plugin.manifest.json');
-const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-const entryPath = path.join(root, manifest.entry || 'plugin.js');
-if (!fs.existsSync(entryPath)) {
-  console.error(`入口文件不存在：${manifest.entry}`);
+function fail(message) {
+  console.error(`registry:entry: ${message}`);
   process.exit(1);
 }
 
-if (manifest.id === 'example') {
-  console.error('manifest.id 还是模板默认值 example，请先改成你的插件 id。');
-  process.exit(1);
-}
-if (manifest.author === 'your-github-name') {
-  console.error('manifest.author 还是模板默认值，请先改成你的 GitHub 用户名。');
-  process.exit(1);
-}
-
-let repo = '';
-try {
-  repo = parseGitHubRepo(git('remote', 'get-url', 'origin'));
-} catch (err) {
-  console.error(`读取 git remote 失败：${err.message}`);
-  process.exit(1);
-}
-if (!repo) {
-  console.error('origin 不是 GitHub 仓库；请先 git remote add origin git@github.com:owner/repo.git');
-  process.exit(1);
+function normalizeRepo(raw) {
+  let value = String(raw || '').trim();
+  if (!value) return '';
+  value = value.replace(/^git@github\.com:/i, '').replace(/^https?:\/\/github\.com\//i, '');
+  value = value.replace(/\.git$/i, '').replace(/\/+$/, '');
+  const parts = value.split('/').filter(Boolean);
+  if (parts.length < 2) return '';
+  return `${parts[0]}/${parts[1]}`;
 }
 
-const dirty = git('status', '--porcelain');
-if (dirty) {
-  console.error('工作区不干净，请先提交所有改动：\n' + dirty);
-  process.exit(1);
-}
-
-const commit = git('rev-parse', 'HEAD');
-if (!/^[0-9a-f]{40}$/i.test(commit)) {
-  console.error(`无效 commit：${commit}`);
-  process.exit(1);
-}
-
-const tag = `v${manifest.version}`;
-if (!allowNoTag) {
-  const tags = git('tag', '--points-at', 'HEAD').split('\n').filter(Boolean);
-  if (!tags.includes(tag)) {
-    console.error(`当前 HEAD 没有 tag ${tag}。请先 git tag ${tag} && git push --tags，或加 --allow-no-tag 仅本地预览。`);
-    process.exit(1);
+function remoteRepo() {
+  try {
+    return normalizeRepo(execFileSync('git', ['config', '--get', 'remote.origin.url'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }));
+  } catch {
+    return '';
   }
 }
 
-// repo-only 条目：版本、权限、名称都由插件仓库最新 tag 的 manifest 决定。
-// 只有入口不在仓库根目录时才需要写 entry/path。
-const entryRel = String(manifest.entry || 'plugin.js').replace(/^\.\//, '');
+const repo = normalizeRepo(option('--repo', remoteRepo()));
+if (!repo) {
+  fail('找不到公开 GitHub 仓库。请在插件仓库根目录运行，或传入 --repo owner/repo');
+}
+
+const manifestArg = option('--manifest', 'plugin.manifest.json');
+const manifestPath = path.resolve(root, manifestArg);
+let manifest = null;
+if (fs.existsSync(manifestPath)) {
+  try {
+    manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  } catch (error) {
+    fail(`manifest 不是合法 JSON：${error.message}`);
+  }
+} else {
+  console.error(`registry:entry: 未找到 ${path.basename(manifestPath)}，仍会生成仓库条目；请确认仓库根目录有 manifest。`);
+}
+
+if (manifest) {
+  const problems = [];
+  if (!String(manifest.id || '').trim()) problems.push('id');
+  if (!String(manifest.name || '').trim()) problems.push('name');
+  if (!String(manifest.version || '').trim()) problems.push('version');
+  if (!String(manifest.entry || '').trim()) problems.push('entry');
+  if (problems.length) {
+    console.error(`registry:entry: manifest 缺少字段：${problems.join(', ')}`);
+  }
+  if ((manifest.weapi || []).length) {
+    console.error('registry:entry: Ohmydesk 外部插件不接受旧版 Wallpaper Engine weapi；请改用 apis 或 companion（Native Host）能力。');
+  }
+}
+
+const entryRel = String(manifest?.entry || 'plugin.js').replace(/^\.\//, '');
+const manifestRel = path.relative(root, manifestPath).split(path.sep).join('/');
 const entry = {
   source: 'repo',
   repo,
-  ...(entryRel !== 'plugin.js' ? { entry: entryRel } : {}),
+  ...(entryRel && entryRel !== 'plugin.js' ? { entry: entryRel } : {}),
+  ...(manifestRel && manifestRel !== 'plugin.manifest.json' ? { manifest: manifestRel } : {}),
 };
-
-const json = JSON.stringify(entry, null, 2);
-console.log(json);
-console.log('\n把上面这一条加到主仓库 static/plugins/plugins.json 的 plugins 数组里，然后提 PR。');
-console.log('以后发版只需 git tag vX.Y.Z && git push --tags，不需要再改 plugins.json。');
-
-if (writeIndex >= 0) {
-  const file = args[writeIndex + 1];
-  if (!file) {
-    console.error('--write 后面需要文件名');
-    process.exit(1);
-  }
-  fs.writeFileSync(path.resolve(root, file), json + '\n', 'utf8');
-  console.log(`已写入 ${file}`);
-}
+console.log(JSON.stringify(entry, null, 2));
