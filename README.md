@@ -66,6 +66,8 @@ npm test               # 禁网 mock 下的运行时契约测试
 
 ## 3. 首次收录
 
+首次发布前，维护者须在 Ohmydesk Trust Worker 管理员接口登记 manifest 的 `id` 和本仓库地址。仓库设置变量 `OHMYDESK_TRUST_URL` 与 `OHMYDESK_PLUGIN_ID`，并将 `.github/workflows/ohmydesk-plugin-trust.yml` 保留在默认分支。推送 `vX.Y.Z` tag 后，workflow 使用 GitHub Actions OIDC 请求签名，无需共享 Worker token。Worker 会核对 workflow 文件路径、仓库、tag 和 manifest id。
+
 ```bash
 git add -A
 git commit -m "feat: my plugin v0.1.0"

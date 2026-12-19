@@ -1,0 +1,68 @@
+name: Ohmydesk Plugin Trust
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  request-attestation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out plugin source
+        uses: actions/checkout@v4
+      - name: Validate plugin identity and version
+        env:
+          PLUGIN_ID: ${{ vars.OHMYDESK_PLUGIN_ID }}
+          REF: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          manifest_id=$(jq -r '.id // empty' plugin.manifest.json)
+          manifest_version=$(jq -r '.version // empty' plugin.manifest.json)
+          tag_version=${REF#v}
+          test -n "${PLUGIN_ID}"
+          test "${PLUGIN_ID}" = "${manifest_id}"
+          test "${tag_version}" = "${manifest_version}"
+      - name: Request attestation
+        env:
+          TRUST_URL: ${{ vars.OHMYDESK_TRUST_URL }}
+          PLUGIN_ID: ${{ vars.OHMYDESK_PLUGIN_ID }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          : "${TRUST_URL:?Set repository variable OHMYDESK_TRUST_URL}"
+          : "${PLUGIN_ID:?Set repository variable OHMYDESK_PLUGIN_ID}"
+          : "${REF:?A stable tag is required}"
+          oidc_response=$(curl -fsS -G "${ACTIONS_ID_TOKEN_REQUEST_URL}" \
+            --data-urlencode 'audience=ohmydesk-plugin-trust' \
+            -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}")
+          oidc_token=$(jq -r '.value // empty' <<<"${oidc_response}")
+          : "${oidc_token:?GitHub Actions did not return an OIDC token}"
+          payload=$(jq -n --arg repo "${REPO}" --arg plugin_id "${PLUGIN_ID}" --arg ref "${REF}" \
+            '{repo:$repo,plugin_id:$plugin_id,ref:$ref,tier:"ai"}')
+          status=$(curl -sS -o response.json -w '%{http_code}' \
+            -X POST "${TRUST_URL%/}/v1/review" \
+            -H "X-GitHub-OIDC-Token: ${oidc_token}" \
+            -H 'Content-Type: application/json' \
+            --data "${payload}")
+          jq '{ok,status,review_id,reasons}' response.json
+          if [ "${status}" = 200 ] && [ "$(jq -r '.status' response.json)" = approved ]; then
+            jq '.envelope' response.json > plugin-attestation.json
+          elif [ "${status}" = 202 ]; then
+            echo "Review requires further action. Check review_id above."
+            exit 1
+          else
+            exit 1
+          fi
+
+      - name: Upload attestation
+        uses: actions/upload-artifact@v4
+        with:
+          name: plugin-attestation
+          path: plugin-attestation.json
+          if-no-files-found: error
